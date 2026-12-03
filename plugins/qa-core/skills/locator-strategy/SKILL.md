@@ -7,6 +7,8 @@ description: Chiến lược chọn locator cho Java + Selenium: thứ tự ưu 
 
 Nguyên tắc: chọn theo thuộc tính có ngữ nghĩa, không theo cấu trúc DOM hay class styling.
 
+Trong framework 3 lớp, locator ghi vào `pageUI` dạng chuỗi có tiền tố, không viết `By...` trực tiếp: `"id=username"`, `"css=[data-testid='login-btn']"`, `"name=email"`, `"xpath=//button[normalize-space()='Đăng nhập']"`. Thứ tự ưu tiên bên dưới áp dụng cho giá trị sau tiền tố.
+
 ## 1. Thứ tự ưu tiên (tuân thủ nghiêm ngặt)
 1. `By.id("username")`: nhanh nhất, unique nhất
 2. `data-testid` / `data-test` / `data-qa`: `By.cssSelector("[data-testid='login-btn']")`

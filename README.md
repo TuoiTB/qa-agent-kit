@@ -9,13 +9,14 @@ Bộ rule QA automation đóng gói thành **plugin Claude Code**. Cài một l�
 
 | Skill | Nội dung | Gọi tay |
 |---|---|---|
-| `automation-rules` | Quy tắc chung Java + Selenium + TestNG: POM, test data, assertion, tính độc lập, đặt tên, chất lượng code, file | `/qa-core:automation-rules` |
-| `locator-strategy` | Thứ tự ưu tiên locator, các kiểu bị cấm, cách xác minh | `/qa-core:locator-strategy` |
+| `automation-rules` | Quy tắc chung Java + Selenium + TestNG: POM 3 lớp, test data, assertion (`verifyTrue`), tính độc lập, đặt tên và convention code Java, chất lượng code, file | `/qa-core:automation-rules` |
+| `locator-strategy` | Thứ tự ưu tiên locator, các kiểu bị cấm, cách xác minh, cách ghi vào `pageUI` | `/qa-core:locator-strategy` |
 | `selenium-rules` | Wait (cấm `Thread.sleep`), driver khi chạy song song | `/qa-core:selenium-rules` |
+| `java-selenium-framework` | Framework 3 lớp hoạt động thế nào, mẫu code pageUI / page object / test, các bước áp cho site mới, cách chạy và xem report | `/qa-core:java-selenium-framework` |
 
 Chi phí token (theo `claude plugin details qa-core@qa-agent-kit`):
-- Luôn tốn khoảng **350 token mỗi phiên**, chỉ cho tên và mô tả của 3 skill.
-- Nội dung skill chỉ được nạp khi dùng: `automation-rules` khoảng 1,1k, `locator-strategy` khoảng 630, `selenium-rules` khoảng 260 token.
+- Luôn tốn khoảng **540 token mỗi phiên**, chỉ cho tên và mô tả của 4 skill.
+- Nội dung skill chỉ được nạp khi dùng: `java-selenium-framework` khoảng 2,6k, `automation-rules` khoảng 2,4k, `locator-strategy` khoảng 770, `selenium-rules` khoảng 250 token.
 
 ## 2. Cài đặt trên máy mới
 

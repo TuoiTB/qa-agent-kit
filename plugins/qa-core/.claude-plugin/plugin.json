@@ -1,6 +1,6 @@
 {
   "name": "qa-core",
-  "version": "1.0.0",
-  "description": "Rule QA automation dùng chung: quy tắc chung, chiến lược locator, quy tắc Selenium (Java + TestNG).",
+  "version": "1.1.0",
+  "description": "Rule và hướng dẫn QA automation Java + Selenium + TestNG: quy tắc chung, locator, Selenium, framework 3 lớp.",
   "author": { "name": "TuoiTB" }
 }
