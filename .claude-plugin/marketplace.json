@@ -1,0 +1,16 @@
+{
+  "name": "qa-agent-kit",
+  "owner": { "name": "TuoiTB" },
+  "metadata": {
+    "description": "Bộ rule, skill, workflow QA dùng lại trên nhiều máy và nhiều dự án",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "qa-core",
+      "source": "./plugins/qa-core",
+      "description": "Rule QA automation dùng chung: quy tắc chung, chiến lược locator, quy tắc Selenium (Java + TestNG).",
+      "version": "1.0.0"
+    }
+  ]
+}
