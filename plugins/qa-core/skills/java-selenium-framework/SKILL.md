@@ -12,10 +12,10 @@ Dùng kèm `qa-core:automation-rules`, `qa-core:locator-strategy`, `qa-core:sele
 src/main/java/
   commons/      BasePage, BaseTest, GlobalConstants, BrowserList, ServerList,
                 MethodListener + VerificationFailures (soft assert), TestNGAppender (log → TestNG)
-  pageui/       XxxPageUI: chỉ chứa locator (hằng String). CommonPageUI: locator dùng chung nhiều trang
+  pageui/       XxxPageUI: chỉ chứa locator (hằng String)
   pageobjects/  XxxPageObject extends BasePage + PageGeneratorManager
   reportconfig/ AllureTestListener (chụp ảnh khi fail)
-  utilities/    DataFaker (javafaker), ExcelReader (đọc Excel theo tên cột),
+  utilities/    DataFaker (javafaker), ExcelReader (đọc datadriventesting/testData.xlsx theo tên cột),
                 TestDataReader (đọc testdata.properties)
 src/test/java/<module>/XxxTest.java   (extends BaseTest, package viết thường)
 src/test/resources/  Run.xml (suite), testdata.properties, log4j2.xml, allure.properties
@@ -87,8 +87,8 @@ public class LoginPageObject extends BasePage {
 | Kiểm tra element không hiển thị (không chờ) | `isElementUndisplayed` |
 | Chờ có thao tác lặp (refresh tới khi có dữ liệu) | `waitForCondition(driver, condition, timeoutInSecond, pollingInSecond)` |
 | Iframe | `switchToFrame` (đã tự chờ iframe sẵn sàng), `switchToDefaultContent` |
+| Element bị thanh nav dính (sticky) che khi bấm | `scrollToElementOnCenter` (cuộn tức thì, bỏ qua smooth scroll) rồi mới `clickToElement` |
 | Window/tab | `getAllWindowIDs`, `switchToNewWindow`, `switchToWindowById`, `switchToWindowByTitle`, `closeAllWindowWithoutExpectedID` |
-| Popup chung của site | `closePopupIfDisplayed(driver)` (protected, dùng `CommonPageUI.POPUP_CLOSE_BUTTON`) |
 
 Thiếu hàm wait thì bổ sung vào `BasePage` (`getWait` là private), không tạo `WebDriverWait` trong page object.
 
@@ -96,7 +96,7 @@ Thiếu hàm wait thì bổ sung vào `BasePage` (`getWait` là private), không
 - Mở browser 1 lần trong `@BeforeClass`, đưa trang về trạng thái đầu trong `@BeforeMethod`, đóng trong `@AfterClass(alwaysRun = true)`.
 - Hàm BasePage không mang nghĩa nghiệp vụ (`openUrl`, `deleteCookies`, `refreshCurrentPage`, `getPageUrl`...) chỉ gọi từ test trong `@Before...`/`@After...`. Trong thân `@Test` chỉ gọi hàm nghiệp vụ của page object.
 - Bước fail mà không thể chạy tiếp (ví dụ đăng ký không thành công thì không xác nhận mail được): `Assert.assertTrue(condition, "message")`. Còn lại dùng `verifyXxx`.
-- Data unique sinh bằng `generateRandomEmail("<testName>")` → `auto_<testName>_<yyyyMMddHHmmss>_<4 ký tự>@yopmail.com`. Data dùng chung (tài khoản có sẵn, mật khẩu hợp lệ) đọc bằng `TestDataReader.getValue("key")`; key thiếu hoặc rỗng sẽ ném lỗi rõ ràng.
+- Data unique sinh bằng `generateRandomEmail("<testName>")` → `auto_<testName>_<yyyyMMddHHmmss>_<4 ký tự>@test.com`; số điện thoại 11 số bằng `getRandomPhoneNumber()`; tên, đoạn văn bằng `DataFaker`. Data dùng chung (tài khoản có sẵn, mật khẩu hợp lệ) đọc bằng `TestDataReader.getValue("key")`; key thiếu hoặc rỗng sẽ ném lỗi rõ ràng.
 - Không lấy data từ test class khác (biến `static`, hằng của class test khác).
 ```java
 public class LoginTest extends BaseTest {
@@ -155,9 +155,9 @@ public class LoginTest extends BaseTest {
 
 ## 7. Áp framework cho một site mới
 1. `BaseTest.getUrlByServerName`: điền URL cho `DEV/TEST/STAGING/LIVE`.
-2. `Run.xml`: sửa tham số `server`, `browser`, thêm `<class name="module.XxxTest"/>`; tham số riêng (URL phụ như `yopmail`...) khai báo thêm `<parameter>` và `@Parameters`.
+2. `Run.xml`: sửa tham số `server`, `browser`, thêm `<class name="module.XxxTest"/>`; tham số riêng (URL phụ...) khai báo thêm `<parameter>` và `@Parameters`.
 3. `testdata.properties`: điền tài khoản có sẵn, mật khẩu hợp lệ... của site mới.
-4. `CommonPageUI.POPUP_CLOSE_BUTTON`: đổi theo popup của site mới (hoặc bỏ gọi `closePopupIfDisplayed` nếu site không có popup).
+4. Mở site bằng Selenium, liệt kê element (id, data-testid, name, text) và đếm số element khớp trước khi ghi locator.
 5. Mỗi màn hình: tạo `XxxPageUI` → `XxxPageObject` → đăng ký `PageGeneratorManager` → `XxxTest`.
 6. Xoá hoặc bỏ dùng page object/locator của site cũ để tránh nhầm.
 
@@ -169,6 +169,6 @@ public class LoginTest extends BaseTest {
 
 ## 9. Giới hạn hiện tại của framework
 - Driver chưa giữ trong `ThreadLocal<WebDriver>` và `VerificationFailures` chưa thread-safe: chỉ chạy tuần tự (`parallel="none"`). Muốn chạy song song phải sửa 2 chỗ này trước.
-- `ExcelReader` đọc cố định `src/main/java/utilities/datadriventesting/userData.xlsx`; phải gọi `switchToSheet` trước `getCellData`.
+- `ExcelReader` đọc cố định `src/main/java/utilities/datadriventesting/testData.xlsx` (cần dependency `poi-ooxml`); gọi `switchToSheet` trước `getDataRowCount`/`getCellData`. Ô số điện thoại, mã... ghi dạng chữ (Text) để giữ số 0 đầu.
 - `quitBrowserDriver` kill mọi process `chromedriver*`/`geckodriver*`... trên máy (taskkill/pkill), kể cả của phiên khác.
 - Chưa có retry, đọc file config theo môi trường, kết nối DB: cần thì tự bổ sung vào `utilities/` hoặc `commons/`.
