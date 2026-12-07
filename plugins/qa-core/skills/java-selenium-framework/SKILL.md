@@ -10,10 +10,13 @@ Dùng kèm `qa-core:automation-rules`, `qa-core:locator-strategy`, `qa-core:sele
 ## 1. Cấu trúc
 ```
 src/main/java/
-  commons/      BasePage, BaseTest, GlobalConstants, BrowserList, ServerList,
+  commons/      BasePage (abstract, hàm protected), BaseTest, GlobalConstants, BrowserList, ServerList,
                 MethodListener + VerificationFailures (soft assert), TestNGAppender (log → TestNG)
   pageui/       XxxPageUI: chỉ chứa locator (hằng String)
+    components/   XxxComponentUI: locator của component
   pageobjects/  XxxPageObject extends BasePage + PageGeneratorManager
+    components/   XxxComponent extends BasePage: phần giao diện dùng lại ở nhiều trang
+                  hoặc một khối lớn trong trang (thanh menu admin, form Contact...)
   reportconfig/ AllureTestListener (chụp ảnh khi fail)
   utilities/    DataFaker (javafaker), ExcelReader (đọc datadriventesting/testData.xlsx theo tên cột),
                 TestDataReader (đọc testdata.properties)
@@ -25,7 +28,7 @@ src/test/resources/  Run.xml (suite), testdata.properties, log4j2.xml, allure.pr
 1. `mvn test` → Surefire chạy `src/test/resources/Run.xml` (tham số `browser`, `server`, listener).
 2. `@BeforeSuite deleteFileInReport()` xoá `allure-json/`, `logs/` của lần trước.
 3. `@BeforeClass`: `getBrowserEnvironment(browser, server)` mở browser 1920x1080, mở URL theo `ServerList` (map trong `BaseTest.getUrlByServerName`). URL này lấy lại được bằng `getBaseUrl()`. Không có implicit wait.
-4. `@BeforeMethod`: đưa trang về trạng thái biết trước (xoá cookie, mở `getBaseUrl()`, mở form cần test).
+4. `@BeforeMethod`: đưa trang về trạng thái biết trước bằng hàm của BaseTest (`deleteAllCookies()`, `openUrl(getBaseUrl())`), rồi tạo page object và mở form cần test.
 5. Mỗi `@Test` (theo `priority`): `log.info("Step xx: ...")` → gọi page object → `verifyTrue/verifyEquals`.
 6. `verifyXxx` là soft assert: ghi lỗi và chạy tiếp. `MethodListener` đánh FAIL sau khi test kết thúc. `AllureTestListener` chụp màn hình.
 7. `@AfterClass(alwaysRun = true) quitBrowserDriver()`.
@@ -47,11 +50,32 @@ public final class LoginPageUI {
 
 ## 4. Viết page object
 - `XxxPageObject extends BasePage`, giữ `private final WebDriver driver` nhận qua constructor.
+- Hàm của `BasePage` đều `protected`: chỉ page object/component gọi được, test gọi là lỗi biên dịch. Muốn test làm việc gì thì viết hàm nghiệp vụ `public` trong page object.
 - Mỗi hàm = 1 thao tác nghiệp vụ: `waitForElement...` trước rồi mới thao tác (không có implicit wait nên thiếu wait là lỗi `NoSuchElementException`).
 - Không assert trong page object; hàm kiểm tra trả về `boolean`/`String` (`isXxxDisplayed`, `getXxxText`).
 - Hàm điều hướng sang trang khác **phải trả về page object của trang đích**, tạo qua `PageGeneratorManager`. Thao tác không chuyển trang (ví dụ bấm Login với dữ liệu sai để xem lỗi) thì trả về `void`.
 - Hàm mở tab mới: lấy `getAllWindowIDs(driver)` trước khi bấm, sau khi bấm gọi `switchToNewWindow(driver, windowIDsBefore)`.
 - Đăng ký trong `PageGeneratorManager`: `public static XxxPageObject getXxxPage(WebDriver driver)`.
+
+### Component
+- Tách thành component khi một phần giao diện xuất hiện ở nhiều trang (thanh menu admin: Report, Front Page, Logout) hoặc là một khối lớn riêng trong trang (form Contact). Tránh chép locator/hàm giữa các trang và tránh page object phình to.
+- `pageui/components/XxxComponentUI` + `pageobjects/components/XxxComponent extends BasePage`, viết hàm giống page object (wait rồi thao tác, điều hướng thì trả về page đích).
+- Đăng ký trong `PageGeneratorManager` (`getXxxComponent(driver)`). Page chứa component tạo nó trong constructor, giữ ở field `private final` và mở ra bằng getter.
+```java
+public class AdminRoomsPageObject extends BasePage {
+    private final AdminNavComponent adminNav;
+
+    public AdminRoomsPageObject(WebDriver driver) {
+        this.adminNav = PageGeneratorManager.getAdminNavComponent(driver);
+    }
+
+    public AdminNavComponent getAdminNav() {
+        return adminNav;
+    }
+}
+// Trong test:
+homePage = adminRoomsPage.getAdminNav().clickToLogoutButton();
+```
 ```java
 public class LoginPageObject extends BasePage {
     private final WebDriver driver;
@@ -94,7 +118,7 @@ Thiếu hàm wait thì bổ sung vào `BasePage` (`getWait` là private), không
 
 ## 6. Viết test class
 - Mở browser 1 lần trong `@BeforeClass`, đưa trang về trạng thái đầu trong `@BeforeMethod`, đóng trong `@AfterClass(alwaysRun = true)`.
-- Hàm BasePage không mang nghĩa nghiệp vụ (`openUrl`, `deleteCookies`, `refreshCurrentPage`, `getPageUrl`...) chỉ gọi từ test trong `@Before...`/`@After...`. Trong thân `@Test` chỉ gọi hàm nghiệp vụ của page object.
+- Việc chuẩn bị trạng thái (xoá cookie, mở URL) dùng hàm `protected` của BaseTest (`deleteAllCookies()`, `openUrl(url)`) và chỉ gọi trong `@Before...`/`@After...`. Trong thân `@Test` chỉ gọi hàm nghiệp vụ của page object/component; test không gọi được hàm của BasePage.
 - Bước fail mà không thể chạy tiếp (ví dụ đăng ký không thành công thì không xác nhận mail được): `Assert.assertTrue(condition, "message")`. Còn lại dùng `verifyXxx`.
 - Data unique sinh bằng `generateRandomEmail("<testName>")` → `auto_<testName>_<yyyyMMddHHmmss>_<4 ký tự>@test.com`; số điện thoại 11 số bằng `getRandomPhoneNumber()`; tên, đoạn văn bằng `DataFaker`. Data dùng chung (tài khoản có sẵn, mật khẩu hợp lệ) đọc bằng `TestDataReader.getValue("key")`; key thiếu hoặc rỗng sẽ ném lỗi rõ ràng.
 - Không lấy data từ test class khác (biến `static`, hằng của class test khác).
@@ -111,13 +135,13 @@ public class LoginTest extends BaseTest {
     @BeforeClass
     public void beforeClass(String browserName, String serverName) {
         driver = getBrowserEnvironment(browserName, serverName);
-        homePage = PageGeneratorManager.getHomePage(driver);
     }
 
     @BeforeMethod
     public void openLoginForm() {
-        homePage.deleteCookies(driver);
-        homePage.openUrl(driver, getBaseUrl());
+        deleteAllCookies();
+        openUrl(getBaseUrl());
+        homePage = PageGeneratorManager.getHomePage(driver);
         loginPage = homePage.clickToLoginButton();
     }
 
