@@ -99,8 +99,7 @@ public class LoginPageObject extends BasePage {
     }
 
     public boolean isEmailErrorMessageDisplayed() {
-        waitForElementVisible(LoginPageUI.EMAIL_ERROR_MESSAGE);
-        return isElementDisplayed(LoginPageUI.EMAIL_ERROR_MESSAGE);
+        return isElementDisplayedAfterWaiting(LoginPageUI.EMAIL_ERROR_MESSAGE);
     }
 }
 ```
@@ -109,8 +108,11 @@ public class LoginPageObject extends BasePage {
 | Mục đích | Hàm |
 |---|---|
 | Chờ trước thao tác | `waitForElementVisible`, `waitForElementClickable`, `waitForElementInvisible`, `waitForElementPresence`, `waitForListElementVisible`, `waitForAlertPresence`, `waitForPageLoaded` |
-| Element có thể có hoặc không (popup, banner) | `isElementDisplayedWithin(locator, timeoutInSecond)`: hết giờ trả về false, không ném lỗi |
+| Hàm `isXxxDisplayed` của page object | `isElementDisplayedAfterWaiting(locator, params...)`: một lần chờ visible (LONG_TIMEOUT), hết giờ trả false. Không viết `waitForElementVisible` rồi `isElementDisplayed`: trang React render lại giữa hai lần tìm sẽ ném lỗi "Node ... does not belong to the document" |
+| Element có thể có hoặc không (popup, banner) | `isElementDisplayedWithin(locator, timeoutInSecond, params...)`: hết giờ trả về false, không ném lỗi |
+| Element phải biến mất (sau khi lọc, xoá) | `isElementUndisplayedWithin(locator, timeoutInSecond, params...)`: chờ tới khi ẩn, hết giờ trả false |
 | Kiểm tra element không hiển thị (không chờ) | `isElementUndisplayed` |
+| Ô nhập mà `clear()` không xoá được (datepicker React) | `replaceTextInElement` (Ctrl/Cmd+A rồi gõ đè), sau đó `waitForElementAttributeToBe(locator, "value", text)` để chắc ô đã nhận giá trị |
 | Chờ có thao tác lặp (refresh tới khi có dữ liệu) | `waitForCondition(condition, timeoutInSecond, pollingInSecond)` |
 | Iframe | `switchToFrame` (đã tự chờ iframe sẵn sàng), `switchToDefaultContent` |
 | Element bị thanh nav dính (sticky) che khi bấm | `scrollToElementOnCenter` (cuộn tức thì, bỏ qua smooth scroll) rồi mới `clickToElement` |
@@ -122,7 +124,7 @@ Thiếu hàm wait thì bổ sung vào `BasePage` (`getWait` là private), không
 - Mở browser 1 lần trong `@BeforeClass`, đưa trang về trạng thái đầu trong `@BeforeMethod`, đóng trong `@AfterClass(alwaysRun = true)`.
 - Việc chuẩn bị trạng thái (xoá cookie, mở URL) dùng hàm `protected` của BaseTest (`deleteAllCookies()`, `openUrl(url)`) và chỉ gọi trong `@Before...`/`@After...`. Trong thân `@Test` chỉ gọi hàm nghiệp vụ của page object/component; test không gọi được hàm của BasePage.
 - Bước fail mà không thể chạy tiếp (ví dụ đăng ký không thành công thì không xác nhận mail được): `Assert.assertTrue(condition, "message")`. Còn lại dùng `verifyXxx`.
-- Data unique sinh bằng `DataFaker` (field `private final DataFaker dataFaker = new DataFaker();`): `dataFaker.getUniqueEmail("<testName>")` → `auto_<testName>_<yyyyMMddHHmmss>_<4 ký tự>@test.com`; `dataFaker.getPhoneNumber()` (11 số); `getFullName()`, `getParagraph()`. Data dùng chung (tài khoản có sẵn, mật khẩu hợp lệ) đọc bằng `TestDataReader.getValue("key")`; key thiếu hoặc rỗng sẽ ném lỗi rõ ràng.
+- Data unique sinh bằng `DataFaker` (field `private final DataFaker dataFaker = new DataFaker();`): `dataFaker.getUniqueEmail("<testName>")` → `auto_<testName>_<yyyyMMddHHmmss>_<4 ký tự>@test.com`; `dataFaker.getPhoneNumber()` (11 số); `getFullName()`, `getParagraph()`, `getFutureDate()` (ngày ngẫu nhiên 1–3 năm tới, tránh trùng ngày đặt phòng giữa các lần chạy). Data dùng chung (tài khoản có sẵn, mật khẩu hợp lệ) đọc bằng `TestDataReader.getValue("key")`; key thiếu hoặc rỗng sẽ ném lỗi rõ ràng.
 - Không lấy data từ test class khác (biến `static`, hằng của class test khác).
 ```java
 public class LoginTest extends BaseTest {
